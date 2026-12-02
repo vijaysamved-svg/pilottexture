@@ -1,0 +1,45 @@
+[package]
+name = "pilottexture-render"
+description = "PilotTexture wgpu viewport renderer: PBR, image-based lighting, debug views, UV view"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Other crates' tests: `Headless::for_tests` shares one device and its compiled pipelines per
+# process on software adapters, as the render crate's own tests do
+test-support = []
+
+[dependencies]
+pilottexture-core = { workspace = true }
+pilottexture-texel = { workspace = true }
+pilottexture-geom = { workspace = true }
+pilottexture-compose = { workspace = true }
+wgpu = { workspace = true }
+bytemuck = { workspace = true }
+half = { workspace = true }
+log = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+pilottexture-bake = { workspace = true }
+pilottexture-paint = { workspace = true }
+pollster = "0.4"
+
+# The browser's WebGPU resolves error scopes later: their results are awaited on the page.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen-futures = "0.4"
+
+[dev-dependencies]
+image = { workspace = true }
+pilottexture-formats = { workspace = true }
+# The version wgpu uses: checks the composite and neighbourhood WGSL and its GLSL output without an adapter
+naga = { version = "30.0.1", features = ["wgsl-in", "glsl-out"] }
+
+# The noop backend stands in for an adapter without compute shaders in the headless tests.
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+wgpu = { workspace = true, features = ["noop"] }

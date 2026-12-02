@@ -1,0 +1,23 @@
+[package]
+name = "pilottexture-paint"
+description = "PilotTexture brush engine: strokes, stamps, visibility, texture-space rasterization, commit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pilottexture-core = { workspace = true }
+pilottexture-texel = { workspace = true }
+pilottexture-geom = { workspace = true }
+pilottexture-compose = { workspace = true }
+rayon = { workspace = true }
+harfrust = { workspace = true }
+skrifa = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+epaint_default_fonts = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,16 @@
+[package]
+name = "pilottexture-compose"
+description = "PilotTexture layer-stack compositor (CPU reference), patterns, UV padding, display conversion"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pilottexture-core = { workspace = true }
+pilottexture-texel = { workspace = true }
+pilottexture-geom = { workspace = true }
+rayon = { workspace = true }
+half = { workspace = true }

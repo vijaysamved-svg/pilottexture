@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  PilotTexture MSI (WiX Toolset v5: `dotnet tool install -g wix`). Built by package.ps1:
+
+    wix build pilottexture.wxs -arch x64 -d Version=1.2.3 -d BinDir=... -d IconPath=... -o out.msi
+
+  Per-machine install into Program Files, a Start Menu shortcut, `.tcraft` owned by PilotTexture,
+  and PilotTexture offered under "Open with" for the mesh formats it opens (without taking over
+  the user's default app for them).
+
+  UpgradeCode is PilotTexture's for good: generated once (2026-10-14), never change it, or new
+  versions install beside old ones instead of replacing them.
+-->
+<?define MeshExtensions = glb;gltf;fbx;dae;usd;usda;usdc;usdz;abc;obj;ply;stl ?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="PilotTexture"
+      Manufacturer="Learning Machines LLC"
+      Version="$(var.Version)"
+      UpgradeCode="7E670E60-BB22-4E6B-8749-DD3FD4CA8979"
+      Scope="perMachine"
+      Compressed="yes"
+      Language="1033">
+    <SummaryInformation Description="PilotTexture 3D texture painter" Manufacturer="Learning Machines LLC" />
+    <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
+         (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+        DowngradeErrorMessage="A newer version of PilotTexture is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- MSI caches this icon using its Id as the filename. Advertised shortcuts to an
+         .exe need an .exe icon identifier (ICE50), even when the source is an ICO. -->
+    <Icon Id="PilotTextureIcon.exe" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="PilotTextureIcon.exe" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/storytold/texturecraft" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/storytold/texturecraft" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/storytold" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="PilotTexture" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="PilotTexture" Level="1">
+      <ComponentGroupRef Id="PilotTextureFiles" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="PilotTextureFiles" Directory="INSTALLFOLDER">
+      <Component Id="PilotTextureApp">
+        <File Id="PilotTextureExe" Source="$(var.BinDir)\pilottexture.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="PilotTexture"
+              Description="PilotTexture 3D texture painter" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
+              Icon="PilotTextureIcon.exe" IconIndex="0" />
+        </File>
+
+        <!-- .tcraft: PilotTexture's own project format; PilotTexture is its default app. -->
+        <ProgId Id="PilotTexture.Project" Description="PilotTexture Project" Icon="PilotTextureExe" IconIndex="0">
+          <Extension Id="tcraft" ContentType="application/x-pilottexture">
+            <Verb Id="open" Command="Open" TargetFile="PilotTextureExe" Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <!-- Meshes (formats mesh_import::MESH_EXTENSIONS): offered under "Open with", never forced
+             as the default. -->
+        <ProgId Id="PilotTexture.Mesh" Description="3D Model" Icon="PilotTextureExe" IconIndex="0" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\PilotTexture.Mesh\shell\open\command" Value="&quot;[#PilotTextureExe]&quot; &quot;%1&quot;" Type="string" />
+        <?foreach Ext in $(var.MeshExtensions)?>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.$(var.Ext)\OpenWithProgids" Name="PilotTexture.Mesh" Value="" Type="string" />
+        <?endforeach?>
+
+        <!-- "Open with" app list and the Run dialog (Win+R "pilottexture"). -->
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\pilottexture.exe" Name="FriendlyAppName" Value="PilotTexture" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\pilottexture.exe\shell\open\command" Value="&quot;[#PilotTextureExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\pilottexture.exe\SupportedTypes" Name=".tcraft" Value="" Type="string" />
+        <?foreach Ext in $(var.MeshExtensions)?>
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\pilottexture.exe\SupportedTypes" Name=".$(var.Ext)" Value="" Type="string" />
+        <?endforeach?>
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\pilottexture.exe" Value="[#PilotTextureExe]" Type="string" />
+      </Component>
+
+      <Component Id="PilotTextureCli">
+        <File Id="PilotTextureCliExe" Source="$(var.BinDir)\pilottexture-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>
