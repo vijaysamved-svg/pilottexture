@@ -88,7 +88,7 @@ pub fn collect_into(dir: Option<&Path>, required: bool, deflated_in: Option<&Pat
     for path in paths {
         // Watch directories so adding or removing an app catalog rebuilds the embedding
         println!("cargo::rerun-if-changed={}", path.display());
-        let app = path.join("pilottexture.tsv");
+        let app = path.join("texturecraft.tsv");
         if !app.is_file() {
             continue;
         }
