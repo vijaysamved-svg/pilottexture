@@ -57,7 +57,7 @@ fn removing_unused_resources_keeps_the_images_a_selection_a_filter_input_the_mas
 fn removing_unused_resources_keeps_the_package_and_maps_of_a_material_linked_in_a_content_effect() {
     let mut session = session();
     let unused = session.import_resource_bytes("unused.png", white_png()).unwrap();
-    let linked = crate::materialcraft_link::install(&mut session);
+    let linked = crate::pilotmaterial_link::install(&mut session);
     let LayerKind::Fill(fill) = session.doc.project.layer(linked).unwrap().kind.clone() else { panic!("not a fill") };
 
     // The linked material moves into a content effect of another layer, the only place that uses it
