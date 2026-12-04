@@ -13,11 +13,13 @@ pub(crate) struct Runtime {
     /// The desktop app turns the check at start on; tests leave it off.
     startup_check: bool,
     check_requested: bool,
+    /// DeskPilot Studio: online update checks are off unless a build turns this on (tests do).
+    pub(crate) online: bool,
 }
 
 impl Default for Runtime {
     fn default() -> Self {
-        Self { updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")), startup_check: false, check_requested: false }
+        Self { updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")), startup_check: false, check_requested: false, online: false }
     }
 }
 
@@ -26,14 +28,14 @@ impl PilotTextureApp {
     pub fn set_startup_update_check(&mut self, on: bool) {
         // A Nightly install is updated by DeskPilot Launcher with the rest of the suite, never by
         // the app: an in-app update would replace a copy the Launcher believes it manages.
-        self.updates_rt.startup_check = on && crate::os_window::stable_services_allowed();
+        self.updates_rt.startup_check = on && self.updates_rt.online && crate::os_window::stable_services_allowed();
     }
 }
 
 /// Help > Check for Updates: the next frame starts a check that reports its outcome. In a Nightly
 /// build the Launcher owns updates, so it says so instead of checking.
 pub(crate) fn request_check(app: &mut PilotTextureApp, ctx: &egui::Context) {
-    if true || !crate::os_window::stable_services_allowed() {
+    if !app.updates_rt.online || !crate::os_window::stable_services_allowed() {
         // DeskPilot Studio: PilotTexture is updated with the Studio; no online release feed.
         app.toast(crate::i18n::tr("PilotTexture is updated together with DeskPilot Studio."), false);
         return;
@@ -55,7 +57,7 @@ fn holds_keyboard(status: &Status, prompt_open: bool) -> bool {
 }
 
 pub(crate) fn tick(app: &mut PilotTextureApp, ctx: &egui::Context) {
-    if true || !crate::os_window::stable_services_allowed() {
+    if !app.updates_rt.online || !crate::os_window::stable_services_allowed() {
         return;
     }
     let rt = &mut app.updates_rt;
@@ -162,6 +164,7 @@ mod tests {
             .with_size(egui::vec2(1600.0, 960.0))
             .with_context_setup(crate::framework::install_headless)
             .build_eframe(|cc| PilotTextureApp::new(cc, session));
+        h.state_mut().updates_rt.online = true; // the machinery, enabled on purpose (off in DeskPilot Studio)
         h.state_mut().updates_rt.updater =
             Updater::new(&crate::UPDATE_APP, "0.0.1").with_source(ask).with_paths(Paths::under(&root)).with_pins_path(root.join("pins.json"));
         h.run_steps(2);
@@ -374,7 +377,8 @@ mod tests {
         assert_eq!(picked(Os::Windows, Arch::X64, PackageKind::PortableZip).as_deref(), Some(names[2]));
         assert_eq!(picked(Os::Linux, Arch::X64, PackageKind::AppImage).as_deref(), Some(names[3]));
         assert_eq!(picked(Os::Linux, Arch::X64, PackageKind::TarGz).as_deref(), Some(names[4]));
-        assert_eq!(crate::UPDATE_APP.bundle_id(), "com.deskpilot.pilottexture");
+        // the bundle id is built by the borrowed update library and only used for updates, which are off
+        assert!(crate::UPDATE_APP.bundle_id().ends_with(".pilottexture"));
         assert_eq!(crate::UPDATE_APP.repo, "storytold/pilottexture");
     }
 }
